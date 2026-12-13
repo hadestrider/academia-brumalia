@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Academia Brumália — Protótipo</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{--ink:#2d2140;--paper:#fff8ec;--gold:#e8b64c;--plum:#5b3a8e;--plum2:#7a55b8;--rose:#e58bb1;--mint:#7fd1ae}
+  body{font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1200px 700px at 50% -10%,#3a2a63,#17102b 70%);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 10px 28px}
+  h1.logo{color:#f6e7c8;font-size:clamp(22px,4vw,36px);letter-spacing:1px;text-shadow:0 2px 18px #0008}
+  h1.logo span{color:var(--gold)}
+  .sub{color:#cbb9ec;font-size:13px;margin:2px 0 12px;font-style:italic}
+  #wrap{position:relative;width:min(980px,100%);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px #000a,0 0 0 3px #e8b64c55}
+  canvas{display:block;width:100%;height:auto;background:#8fce7a}
+  /* HUD */
+  #hud{position:absolute;inset:0;pointer-events:none;font-family:Verdana,sans-serif}
+  .pill{position:absolute;background:#2d2140d9;color:#fff8ec;border:1.5px solid #e8b64c88;border-radius:999px;padding:6px 14px;font-size:13px;backdrop-filter:blur(3px)}
+  #clock{top:12px;left:12px}
+  #stats{top:12px;right:12px;text-align:right}
+  #energyWrap{position:absolute;top:52px;left:12px;width:170px;background:#2d2140d9;border:1.5px solid #e8b64c88;border-radius:999px;padding:5px 10px;color:#fff8ec;font-size:11px}
+  #energyBar{height:9px;background:#00000055;border-radius:99px;margin-top:3px;overflow:hidden}
+  #energyFill{height:100%;width:100%;background:linear-gradient(90deg,#7fd1ae,#b8ec9a);border-radius:99px;transition:width .4s}
+  #xpWrap{top:52px;right:12px;left:auto}
+  #toast{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);background:#2d2140e6;color:#ffe9b8;border:1.5px solid var(--gold);padding:9px 18px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .3s;max-width:88%;text-align:center;pointer-events:none}
+  #prompt{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#fff8ecf0;border:2px solid var(--plum);color:var(--ink);padding:8px 16px;border-radius:999px;font-size:14px;display:none;box-shadow:0 6px 18px #0005}
+  #prompt b{background:var(--plum);color:#fff;border-radius:6px;padding:1px 8px}
+  /* Panels */
+  .panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#17102b88;z-index:5;padding:14px}
+  .panel.open{display:flex}
+  .card{background:linear-gradient(180deg,#fff8ec,#f7ead2);border:3px solid var(--gold);border-radius:18px;max-width:560px;width:100%;max-height:92%;overflow:auto;padding:22px 24px;box-shadow:0 20px 50px #0009}
+  .card h2{color:var(--plum);margin-bottom:8px;font-size:24px}
+  .card p{line-height:1.55;margin:8px 0}
+  .btn{pointer-events:auto;cursor:pointer;border:2px solid var(--plum);background:var(--plum);color:#fff8ec;font-family:Georgia,serif;font-size:16px;padding:10px 20px;border-radius:999px;margin:6px 6px 0 0;transition:.15s}
+  .btn:hover{background:var(--plum2);transform:translateY(-1px)}
+  .btn.alt{background:#fff8ec;color:var(--plum)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed #c9b48a}
+  .row small{color:#6d5a8a;display:block}
+  .hearts{color:#e0527a;letter-spacing:2px}
+  /* Start */
+  #start{background:radial-gradient(700px 420px at 50% 30%,#5b3a8ecc,#17102bd9)}
+  #start .card{text-align:center;background:linear-gradient(180deg,#fff8ecf5,#f3e2c4f5)}
+  #start .moon{font-size:52px}
+  #start h2{font-size:38px}
+  .keys{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0;font-family:Verdana,sans-serif;font-size:12px}
+  .keys span{background:#2d2140;color:#ffe9b8;border-radius:8px;padding:5px 10px}
+  /* Dialogue */
+  #dialogue{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;width:min(680px,94%);background:linear-gradient(180deg,#fff8ec,#f7ead2);border:3px solid var(--gold);border-radius:16px;padding:14px 18px;display:none;z-index:4;box-shadow:0 14px 34px #0008;pointer-events:auto}
+  #dialogue h3{color:var(--plum);font-size:18px}
+  #dialogue p{margin:6px 0 4px;line-height:1.5}
+  /* Minigame */
+  #seq{display:flex;gap:10px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+  .rune{width:58px;height:58px;border-radius:14px;border:3px solid var(--plum);background:#efe3ff;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--plum);font-family:Verdana,sans-serif;font-weight:bold}
+  .rune.done{background:var(--mint);border-color:#3f9d74;color:#14402c}
+  .rune.now{box-shadow:0 0 0 4px #e8b64c;transform:scale(1.1)}
+  .rune.bad{background:#f3a6a6;border-color:#c44}
+  #timerBar{height:12px;background:#e5d5b5;border-radius:99px;overflow:hidden}
+  #timerFill{height:100%;background:linear-gradient(90deg,var(--rose),var(--gold));width:100%}
+  /* Toolbar */
+  #toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  #toolbar .btn{margin:0;font-size:14px;padding:8px 16px}
+  /* Touch */
+  #touch{display:none;position:absolute;inset:auto 0 0 0;z-index:3;pointer-events:none;padding:0 14px 64px;justify-content:space-between;align-items:flex-end}
+  .dpad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px 52px;gap:4px;pointer-events:auto}
+  .tbtn{pointer-events:auto;width:52px;height:52px;border-radius:50%;border:2px solid #e8b64caa;background:#2d2140b8;color:#ffe9b8;font-size:20px;display:flex;align-items:center;justify-content:center;user-select:none}
+  .tbtn:active{background:var(--plum)}
+  #btnE{width:68px;height:68px;font-size:15px;font-family:Verdana,sans-serif;font-weight:bold}
+  @media (pointer:coarse){#touch{display:flex}}
+  footer{color:#9d8bc4;font-size:12px;margin-top:14px;text-align:center;max-width:760px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1 class="logo">✦ Academia <span>Brumália</span> ✦</h1>
+<p class="sub">um protótipo aconchegante de vida em escola de magia</p>
+
+<div id="wrap">
+  <canvas id="game" width="960" height="600"></canvas>
+  <div id="hud">
+    <div class="pill" id="clock">☀️ Seg · Dia 1 de Brumália · 08:00</div>
+    <div class="pill" id="stats">🪙 60 · ⭐ Nv. 1</div>
+    <div id="energyWrap">⚡ Energia<div id="energyBar"><div id="energyFill"></div></div></div>
+    <div class="pill" id="xpWrap" style="position:absolute">🔮 XP 0</div>
+    <div id="toast"></div>
+    <div id="prompt"></div>
+  </div>
+
+  <div id="touch">
+    <div class="dpad">
+      <div></div><div class="tbtn" data-k="up">▲</div><div></div>
+      <div class="tbtn" data-k="left">◀</div><div></div><div class="tbtn" data-k="right">▶</div>
+      <div></div><div class="tbtn" data-k="down">▼</div><div></div>
+    </div>
+    <div class="tbtn" id="btnE">AÇÃO</div>
+  </div>
+
+  <div id="dialogue">
+    <h3 id="dlgName"></h3><p id="dlgText"></p>
+    <div id="dlgBtns"></div>
+  </div>
+
+  <div class="panel open" id="start"><div class="card">
+    <div class="moon">🌙</div>
+    <h2>Academia Brumália</h2>
+    <p>Você é a nova aluna (ou aluno!) da academia de magia mais acolhedora do vale. Explore o campus, faça amigos, assista às aulas de feitiços, aceite entregas no quadro de missões e tome um café encantado ao entardecer.</p>
+    <div class="keys">
+      <span>WASD / Setas — andar</span><span>E — interagir</span><span>I — inventário</span>
+      <span>Q — missões</span><span>F — amizades</span><span>Esc — fechar</span>
+    </div>
+    <p><small>Na aula de magia, repita a sequência de runas com as setas do teclado. Durma no dormitório para passar o dia. O progresso salva sozinho no navegador.</small></p>
+    <button class="btn" id="btnNew">✨ Começar novo jogo</button>
+    <button class="btn alt" id="btnContinue">Continuar</button>
+  </div></div>
+
+  <div class="panel" id="panel"><div class="card">
+    <h2 id="panelTitle"></h2><div id="panelBody"></div>
+    <button class="btn alt" id="panelClose">Fechar (Esc)</button>
+  </div></div>
+
+  <div class="panel" id="minigame"><div class="card" style="text-align:center">
+    <h2>🔮 Aula de Feitiços</h2>
+    <p id="mgText">Repita a sequência de runas com as <b>setas do teclado</b> (ou toque nas runas) antes que a vela apague!</p>
+    <div id="seq"></div>
+    <div id="timerBar"><div id="timerFill"></div></div>
+    <p id="mgScore" style="font-family:Verdana,sans-serif;font-size:14px"></p>
+    <button class="btn alt" id="mgQuit">Sair da aula</button>
+  </div></div>
+</div>
+
+<div id="toolbar">
+  <button class="btn" data-open="inv">🎒 Inventário (I)</button>
+  <button class="btn" data-open="quests">📜 Missões (Q)</button>
+  <button class="btn" data-open="friends">💜 Amizades (F)</button>
+  <button class="btn" data-open="help">❓ Ajuda</button>
+  <button class="btn alt" id="btnSave">💾 Salvar</button>
+  <button class="btn alt" id="btnReset">↺ Recomeçar</button>
+</div>
+
+<footer>Protótipo original feito em HTML/CSS/JS puro — arte desenhada em canvas, sem nenhum asset externo. Inspirado no gênero “cozy life sim” de escola de magia, com mundo, personagens e nomes próprios.</footer>
+
+<script>
+'use strict';
+/* ============ Academia Brumália — protótipo ============ */
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const W=960,H=600,WORLD={w:1680,h:1080};
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- Dados do mundo ---------- */
+const ITEMS={
+  cafe:{nome:'Café de Lavanda',emoji:'☕',preco:12,desc:'+35 de energia ao beber.'},
+  bolo:{nome:'Bolo de Amora',emoji:'🍰',preco:15,desc:'+50 de energia. Ótimo presente!'},
+  pocao:{nome:'Poção Revigorante',emoji:'🧪',preco:25,desc:'Energia cheia ao beber.'},
+  flor:{nome:'Flor Lunar',emoji:'🌸',preco:10,desc:'Presente delicado que brilha à noite.'},
+  livro:{nome:'Livro de Runas',emoji:'📖',preco:30,desc:'Presente para quem ama estudar.'},
+  cristal:{nome:'Cristal Cantante',emoji:'🔮',preco:40,desc:'Presente raro e fascinante.'},
+  carta:{nome:'Carta Selada',emoji:'✉️',preco:0,desc:'Entregar a quem foi endereçada.'},
+  ervas:{nome:'Ervas da Horta',emoji:'🌿',preco:0,desc:'Colhidas fresquinhas.'}
+};
+const NPC_DEFS=[
+ {id:'luna',nome:'Luna',titulo:'colega de turma',x:560,y:430,cor:'#7a55b8',cabelo:'#3a2a63',pele:'#f2c9a4',gosta:['flor','cristal'],
+  falas:['Você já viu as flores lunares abrindo ao entardecer? É meu momento favorito do dia.','Estudei a sequência de runas a noite toda. Hoje eu consigo!','Se a biblioteca tivesse rede, eu morava lá.']},
+ {id:'teo',nome:'Professor Teo',titulo:'mestre de feitiços',x:840,y:300,cor:'#2e6f6a',cabelo:'#d9d9d9',pele:'#c98d64',gosta:['livro','cafe'],
+  falas:['Magia boa é magia praticada um pouquinho todo dia.','A aula de hoje é na torre principal. Não se atrase!','Respire, visualize a runa, então conjure. Nessa ordem.']},
+ {id:'mira',nome:'Mira',titulo:'barista do café',x:1240,y:560,cor:'#c25e7e',cabelo:'#7a2e1d',pele:'#8a5a3b',gosta:['bolo','flor'],
+  falas:['O café de lavanda de hoje está perfeito, modéstia à parte.','Senta um pouco. A academia não vai fugir.','Ouvi dizer que o quadro de missões está cheio de entregas.']},
+ {id:'otto',nome:'Otto',titulo:'jardineiro',x:330,y:760,cor:'#4e7d3a',cabelo:'#5a4632',pele:'#e8b48c',gosta:['ervas','cafe'],
+  falas:['As abóboras encantadas cresceram o dobro este ano!','Planta feliz, aluno feliz. É a regra do jardim.','Se precisar de ervas, a horta é logo ali.']},
+ {id:'iris',nome:'Íris',titulo:'bibliotecária',x:1080,y:250,cor:'#34558b',cabelo:'#1d1d2e',pele:'#f2d7c4',gosta:['livro','cristal'],
+  falas:['Shhh… brincadeira. Pode falar, só não grite feitiços aqui.','O livro de runas antigo voltou para a prateleira hoje.','Você tem cara de quem lê até o fim. Gosto disso.']}
+];
+const BUILDINGS=[
+ {x:660,y:120,w:360,h:190,nome:'Torre das Aulas',cor:'#8a6bb8',telhado:'#4a3577',porta:{x:840,y:330},acao:'aula',rotulo:'entrar na aula de magia'},
+ {x:1080,y:430,w:330,h:180,nome:'Café Bruma Doce',cor:'#d99a6c',telhado:'#8a4a2e',porta:{x:1240,y:630},acao:'cafe',rotulo:'entrar no café'},
+ {x:180,y:180,w:300,h:170,nome:'Dormitório',cor:'#6c8ad9',telhado:'#33477a',porta:{x:330,y:370},acao:'dormir',rotulo:'dormir até amanhã'},
+ {x:1180,y:120,w:300,h:160,nome:'Empório da Coruja',cor:'#b85e7e',telhado:'#6e2e47',porta:{x:1330,y:300},acao:'loja',rotulo:'abrir a loja'},
+ {x:180,y:640,w:300,h:150,nome:'Estufa',cor:'#7fc98f',telhado:'#3a6e47',porta:{x:330,y:810},acao:'horta',rotulo:'colher ervas na estufa'}
+];
+const BOARD={x:840,y:470,acao:'missoes',rotulo:'ver o quadro de missões'};
+const TREES=[];const FLOWERS=[];const LAMPS=[{x:600,y:470},{x:1080,y:470},{x:840,y:700},{x:420,y:560},{x:1260,y:760}];
+(function decor(){
+  let seed=42;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+  for(let i=0;i<70;i++){const x=40+rnd()*1600,y=40+rnd()*1000;
+    if(BUILDINGS.some(b=>x>b.x-50&&x<b.x+b.w+50&&y>b.y-50&&y<b.y+b.h+60))continue;
+    if(Math.abs(y-470)<70||Math.abs(x-840)<70)continue;
+    TREES.push({x,y,r:22+rnd()*20,tom:rnd()});}
+  for(let i=0;i<220;i++)FLOWERS.push({x:20+rnd()*1640,y:20+rnd()*1040,c:pick(['#f6c6e0','#ffe9a8','#c6b8f6','#ffffff'])});
+})();
+
+/* ---------- Estado ---------- */
+const SAVE_KEY='academia-brumalia-save-v1';
+let S=null;
+function novoEstado(){return{
+  dia:1,minutos:8*60,energia:100,moedas:60,xp:0,nivel:1,
+  px:840,py:560,inv:{flor:1},amizade:{},conversouHoje:{},
+  missao:null,missoesFeitas:0,aulasHoje:0
+};}
+let npcs=[];
+function resetNPCs(){npcs=NPC_DEFS.map(d=>({...d,tx:d.x,ty:d.y,espera:rand(1,4),dir:1,passo:0}));}
+function salvar(silencioso){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));if(!silencioso)toast('💾 Progresso salvo!');}catch(e){}}
+function carregar(){try{const s=localStorage.getItem(SAVE_KEY);if(!s)return false;S=Object.assign(novoEstado(),JSON.parse(s));return true;}catch(e){return false;}}
+S=novoEstado();resetNPCs();
+
+/* ---------- UI helpers ---------- */
+let toastT=null;
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,3200);}
+const DIAS=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function relogio(){const h=Math.floor(S.minutos/60),m=Math.floor(S.minutos%60);
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');}
+function iconeHora(){const h=S.minutos/60;return h<6?'🌙':h<8?'🌅':h<17?'☀️':h<19.5?'🌇':'🌙';}
+function atualizarHUD(){
+  $('clock').textContent=iconeHora()+' '+DIAS[(S.dia-1)%7]+' · Dia '+S.dia+' de Brumália · '+relogio();
+  $('stats').textContent='🪙 '+S.moedas+' · ⭐ Nv. '+S.nivel;
+  $('xpWrap').textContent='🔮 XP '+S.xp+' / '+(S.nivel*100);
+  $('energyFill').style.width=clamp(S.energia,0,100)+'%';
+  $('energyFill').style.background=S.energia<25?'linear-gradient(90deg,#e05252,#f0a35e)':'linear-gradient(90deg,#7fd1ae,#b8ec9a)';
+}
+function ganharXP(n){S.xp+=n;while(S.xp>=S.nivel*100){S.xp-=S.nivel*100;S.nivel++;toast('⭐ Você subiu para o nível '+S.nivel+' de magia!');}atualizarHUD();}
+function gastarEnergia(n){S.energia=clamp(S.energia-n,0,100);atualizarHUD();
+  if(S.energia<=0)toast('😴 Você está exausto(a). Durma no dormitório!');}
+
+/* ---------- Painéis ---------- */
+let painelAberto=false,dlgNPC=null,jogando=false;
+function abrirPainel(titulo,html){$('panelTitle').textContent=titulo;$('panelBody').innerHTML=html;$('panel').classList.add('open');painelAberto=true;}
+function fecharPainel(){$('panel').classList.remove('open');painelAberto=false;}
+$('panelClose').onclick=fecharPainel;
+function coracoes(n){const c=Math.min(5,Math.floor(n/2));return '<span class="hearts">'+'♥'.repeat(c)+'♡'.repeat(5-c)+'</span>';}
+function painelInventario(){
+  const itens=Object.entries(S.inv).filter(([,q])=>q>0);
+  let html=itens.length?itens.map(([id,q])=>{const it=ITEMS[id];
+    const usar=['cafe','bolo','pocao'].includes(id)?'<button class="btn" data-usar="'+id+'">Consumir</button>':'';
+    return '<div class="row"><div>'+it.emoji+' <b>'+it.nome+'</b> × '+q+'<small>'+it.desc+'</small></div>'+usar+'</div>';}).join('')
+    :'<p>Sua mochila está vazia. Passe no Empório da Coruja ou no café!</p>';
+  abrirPainel('🎒 Inventário',html);
+  document.querySelectorAll('[data-usar]').forEach(b=>b.onclick=()=>{consumir(b.dataset.usar);painelInventario();});
+}
+function consumir(id){if(!S.inv[id])return;S.inv[id]--;
+  const ganho=id==='pocao'?100:id==='bolo'?50:35;
+  S.energia=clamp(S.energia+ganho,0,100);toast(ITEMS[id].emoji+' Você consumiu '+ITEMS[id].nome+'. +'+ganho+' de energia!');atualizarHUD();salvar(true);}
+function painelAmizades(){
+  abrirPainel('💜 Amizades',NPC_DEFS.map(d=>{const n=S.amizade[d.id]||0;
+    return '<div class="row"><div><b>'+d.nome+'</b> <small>'+d.titulo+' · '+n+' pontos</small></div>'+coracoes(n)+'</div>';}).join('')
+    +'<p><small>Converse todo dia e dê presentes que cada um adora para encher os corações.</small></p>');
+}
+function painelMissoes(){
+  let html='';
+  if(S.missao){const m=S.missao;html='<p>📌 <b>Missão atual:</b> entregar '+ITEMS[m.item].emoji+' '+ITEMS[m.item].nome+' para <b>'+m.paraNome+'</b>.<br>Recompensa: 🪙 '+m.recompensa+'</p>';}
+  else html='<p>Nenhuma missão ativa. Veja o <b>quadro de missões</b> na praça central (perto da fonte) para aceitar uma entrega.</p>';
+  html+='<p>Entregas concluídas: <b>'+S.missoesFeitas+'</b></p>';
+  abrirPainel('📜 Missões',html);
+}
+function painelAjuda(){
+  abrirPainel('❓ Como jogar','<p><b>Objetivo:</b> viva seus dias na Academia Brumália — aprenda magia, faça amigos e ajude a comunidade.</p>'
+  +'<p>🚶 <b>WASD/Setas</b> andar · <b>E</b> interagir · <b>I</b> inventário · <b>Q</b> missões · <b>F</b> amizades</p>'
+  +'<p>🔮 <b>Aula de magia:</b> na Torre das Aulas (das 8h às 18h). Repita a sequência de runas com as setas.</p>'
+  +'<p>☕ <b>Café e loja:</b> compre itens para recuperar energia ou presentear amigos.</p>'
+  +'<p>📜 <b>Missões:</b> aceite entregas no quadro da praça e leve o item até a pessoa.</p>'
+  +'<p>🛏️ <b>Dormir:</b> no dormitório, para recuperar energia e começar um novo dia. O progresso salva automaticamente.</p>');
+}
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{
+  if(!jogando)return;
+  ({inv:painelInventario,quests:painelMissoes,friends:painelAmizades,help:painelAjuda})[b.dataset.open]();
+});
+$('btnSave').onclick=()=>{if(jogando)salvar(false);};
+$('btnReset').onclick=()=>{if(confirm('Recomeçar do zero? O progresso salvo será apagado.')){localStorage.removeItem(SAVE_KEY);S=novoEstado();resetNPCs();atualizarHUD();toast('🌱 Novo começo na Academia Brumália!');}};
+
+/* ---------- Loja / Café ---------- */
+function abrirLoja(tipo){
+  const catalogo=tipo==='cafe'?['cafe','bolo']:['flor','livro','cristal','pocao','bolo'];
+  const titulo=tipo==='cafe'?'☕ Café Bruma Doce':'🦉 Empório da Coruja';
+  const intro=tipo==='cafe'?'<p>A Mira acena de trás do balcão. “O de sempre?”</p>':'<p>A coruja do balcão pisca devagar. Tudo tem preço, nada tem pressa.</p>';
+  abrirPainel(titulo,intro+'<p>Suas moedas: 🪙 <b>'+S.moedas+'</b></p>'+catalogo.map(id=>{const it=ITEMS[id];
+    return '<div class="row"><div>'+it.emoji+' <b>'+it.nome+'</b><small>'+it.desc+'</small></div>'
+      +'<button class="btn" data-comprar="'+id+'" '+(S.moedas<it.preco?'disabled':'')+'>🪙 '+it.preco+'</button></div>';}).join(''));
+  document.querySelectorAll('[data-comprar]').forEach(b=>b.onclick=()=>{const id=b.dataset.comprar,it=ITEMS[id];
+    if(S.moedas<it.preco)return;S.moedas-=it.preco;S.inv[id]=(S.inv[id]||0)+1;
+    toast(it.emoji+' Você comprou '+it.nome+'!');atualizarHUD();salvar(true);abrirLoja(tipo);});
+}
+
+/* ---------- Missões ---------- */
+const MISS_TEMPLATES=[
+ {item:'carta',de:'Íris deixou uma carta selada no quadro.'},
+ {item:'ervas',de:'Ervas frescas aguardam entrega.'},
+ {item:'flor',de:'Alguém encomendou uma flor lunar.'},
+ {item:'bolo',de:'Um bolo de amora precisa de destino.'},
+ {item:'livro',de:'Um livro de runas esquecido no quadro.'}
+];
+function quadroMissoes(){
+  if(S.missao){painelMissoes();return;}
+  const t=pick(MISS_TEMPLATES);const destino=pick(NPC_DEFS);
+  const recompensa=20+Math.floor(rand(0,25));
+  abrirPainel('📜 Quadro de Missões','<p>'+t.de+'</p><p>Entregar '+ITEMS[t.item].emoji+' <b>'+ITEMS[t.item].nome+'</b> para <b>'+destino.nome+'</b> ('+destino.titulo+').</p><p>Recompensa: 🪙 <b>'+recompensa+'</b> e gratidão sincera.</p>'
+    +'<button class="btn" id="aceitarMissao">Aceitar entrega</button>');
+  $('aceitarMissao').onclick=()=>{S.missao={item:t.item,para:destino.id,paraNome:destino.nome,recompensa};
+    S.inv[t.item]=(S.inv[t.item]||0)+1;fecharPainel();
+    toast('📜 Missão aceita! Entregue '+ITEMS[t.item].nome+' para '+destino.nome+'.');salvar(true);};
+}
+
+/* ---------- Diálogo ---------- */
+function abrirDialogo(npc){
+  dlgNPC=npc;$('dialogue').style.display='block';
+  $('dlgName').textContent=npc.nome+' · '+npc.titulo+'  '+ '♥'.repeat(Math.min(5,Math.floor((S.amizade[npc.id]||0)/2)));
+  let texto=pick(npc.falas);
+  if(S.missao&&S.missao.para===npc.id)texto='Isso é para mim? '+ITEMS[S.missao.item].emoji+' Muito obrigado(a)! Você é um anjo.';
+  $('dlgText').textContent='“'+texto+'”';
+  const btns=$('dlgBtns');btns.innerHTML='';
+  const mk=(rotulo,fn,alt)=>{const b=document.createElement('button');b.className='btn'+(alt?' alt':'');b.textContent=rotulo;b.onclick=fn;btns.appendChild(b);};
+  if(S.missao&&S.missao.para===npc.id&&S.inv[S.missao.item]>0){
+    mk('📦 Entregar '+ITEMS[S.missao.item].nome,()=>{
+      S.inv[S.missao.item]--;S.moedas+=S.missao.recompensa;S.missoesFeitas++;
+      S.amizade[npc.id]=(S.amizade[npc.id]||0)+2;ganharXP(15);
+      toast('✅ Entrega feita! +🪙 '+S.missao.recompensa+' e +amizade com '+npc.nome+'.');
+      S.missao=null;atualizarHUD();salvar(true);abrirDialogo(npc);});
+  }
+  mk('💬 Conversar',()=>{
+    if(S.conversouHoje[npc.id]){$('dlgText').textContent='“Adorei nosso papo de hoje. Amanhã a gente continua!”';}
+    else{S.conversouHoje[npc.id]=true;S.amizade[npc.id]=(S.amizade[npc.id]||0)+1;
+      $('dlgText').textContent='“'+pick(npc.falas)+'”  (+1 de amizade 💜)';salvar(true);}
+    $('dlgName').textContent=npc.nome+' · '+npc.titulo+'  '+'♥'.repeat(Math.min(5,Math.floor((S.amizade[npc.id]||0)/2)));
+  });
+  const presentes=Object.keys(S.inv).filter(id=>S.inv[id]>0&&!['carta'].includes(id));
+  mk('🎁 Dar presente',()=>{
+    if(!presentes.length){$('dlgText').textContent='“Você não tem nada na mochila… mas a intenção valeu!”';return;}
+    fecharDialogo();
+    abrirPainel('🎁 Presentear '+npc.nome,presentes.map(id=>'<div class="row"><div>'+ITEMS[id].emoji+' <b>'+ITEMS[id].nome+'</b> × '+S.inv[id]+'</div><button class="btn" data-presente="'+id+'">Dar</button></div>').join(''));
+    document.querySelectorAll('[data-presente]').forEach(b=>b.onclick=()=>{const id=b.dataset.presente;S.inv[id]--;
+      const amou=npc.gosta.includes(id);S.amizade[npc.id]=(S.amizade[npc.id]||0)+(amou?3:1);
+      fecharPainel();toast(amou?'💖 '+npc.nome+' AMOU o presente! (+3 amizade)':'💜 '+npc.nome+' agradeceu o presente. (+1 amizade)');salvar(true);});
+  });
+  mk('Tchau 👋',fecharDialogo,true);
+}
+function fecharDialogo(){$('dialogue').style.display='none';dlgNPC=null;}
+
+/* ---------- Mini-game de aula ---------- */
+const RUNAS=[{k:'ArrowUp',s:'↑'},{k:'ArrowDown',s:'↓'},{k:'ArrowLeft',s:'←'},{k:'ArrowRight',s:'→'}];
+let mg=null;
+function iniciarAula(){
+  const h=S.minutos/60;
+  if(h<8||h>=18){toast('🔒 A Torre das Aulas abre das 8h às 18h.');return;}
+  if(S.energia<15){toast('😴 Energia baixa demais para conjurar. Descanse ou tome um café!');return;}
+  const tamanho=5+Math.min(5,S.nivel+Math.floor(S.aulasHoje/2));
+  mg={seq:Array.from({length:tamanho},()=>pick(RUNAS)),pos:0,erros:0,tempo:12+tamanho*1.6,total:12+tamanho*1.6,rodada:1,acertos:0};
+  $('minigame').classList.add('open');painelAberto=true;desenharSeq();
+  $('mgScore').textContent='Rodada 1 de 3 · acertos: 0';
+}
+function desenharSeq(){
+  $('seq').innerHTML=mg.seq.map((r,i)=>'<div class="rune'+(i<mg.pos?' done':i===mg.pos?' now':'')+'" data-r="'+r.k+'">'+r.s+'</div>').join('');
+  document.querySelectorAll('.rune').forEach(el=>el.onclick=()=>teclaRuna(el.dataset.r));
+}
+function teclaRuna(k){
+  if(!mg)return;
+  if(k===mg.seq[mg.pos].k){mg.pos++;mg.acertos++;
+    if(mg.pos>=mg.seq.length){proximaRodada();return;}
+  }else{mg.erros++;mg.tempo=Math.max(0,mg.tempo-1.5);
+    const el=document.querySelectorAll('.rune')[mg.pos];if(el){el.classList.add('bad');setTimeout(()=>el.classList.remove('bad'),220);}}
+  desenharSeq();
+}
+function proximaRodada(){
+  if(mg.rodada>=3){fimAula(true);return;}
+  mg.rodada++;mg.pos=0;
+  const tamanho=5+Math.min(6,S.nivel+mg.rodada);
+  mg.seq=Array.from({length:tamanho},()=>pick(RUNAS));
+  mg.tempo+=8;mg.total=Math.max(mg.total,mg.tempo);
+  $('mgScore').textContent='Rodada '+mg.rodada+' de 3 · acertos: '+mg.acertos+' · erros: '+mg.erros;
+  desenharSeq();
+}
+function fimAula(completou){
+  const xp=completou?30+mg.acertos*2-Math.min(20,mg.erros*3):Math.max(5,mg.acertos);
+  $('minigame').classList.remove('open');painelAberto=false;mg=null;
+  S.aulasHoje++;S.minutos+=60;gastarEnergia(15);ganharXP(xp);salvar(true);
+  toast(completou?'🔮 Aula concluída! +'+xp+' XP. O Professor Teo aprova.':'🕯️ A vela apagou… mas você aprendeu algo. +'+xp+' XP.');
+}
+$('mgQuit').onclick=()=>{if(mg)fimAula(false);};
+
+/* ---------- Interações do mundo ---------- */
+function alvoInteracao(){
+  const p={x:S.px,y:S.py};
+  for(const n of npcs)if(dist(p,n)<64)return{tipo:'npc',npc:n,rotulo:'conversar com '+n.nome};
+  if(dist(p,BOARD)<70)return{tipo:'missoes',rotulo:BOARD.rotulo};
+  for(const b of BUILDINGS)if(dist(p,b.porta)<72)return{tipo:b.acao,rotulo:b.rotulo};
+  return null;
+}
+function interagir(){
+  const a=alvoInteracao();if(!a)return;
+  if(a.tipo==='npc')abrirDialogo(a.npc);
+  else if(a.tipo==='aula')iniciarAula();
+  else if(a.tipo==='cafe')abrirLoja('cafe');
+  else if(a.tipo==='loja')abrirLoja('loja');
+  else if(a.tipo==='missoes')quadroMissoes();
+  else if(a.tipo==='horta'){
+    if(S.energia<10){toast('😴 Cansado(a) demais para colher.');return;}
+    gastarEnergia(10);S.inv.ervas=(S.inv.ervas||0)+2;S.minutos+=30;
+    toast('🌿 Você colheu 2× Ervas da Horta. O Otto ficaria orgulhoso.');salvar(true);}
+  else if(a.tipo==='dormir')dormir();
+}
+function dormir(){
+  S.dia++;S.minutos=8*60;S.energia=100;S.conversouHoje={};S.aulasHoje=0;
+  S.px=330;S.py=430;resetNPCs();atualizarHUD();salvar(true);
+  toast('🌅 Dia '+S.dia+' na Academia Brumália. Energia restaurada!');
+}
+
+/* ---------- Entrada ---------- */
+const teclas={};
+addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+  if(mg&&e.key.startsWith('Arrow')){teclaRuna(e.key);return;}
+  teclas[e.key.toLowerCase()]=true;
+  if(!jogando)return;
+  const k=e.key.toLowerCase();
+  if(k==='escape'){fecharPainel();fecharDialogo();if(mg)fimAula(false);}
+  if(painelAberto||dlgNPC)return;
+  if(k==='e')interagir();
+  if(k==='i')painelInventario();
+  if(k==='q')painelMissoes();
+  if(k==='f')painelAmizades();
+});
+addEventListener('keyup',e=>{teclas[e.key.toLowerCase()]=false;});
+const touchDir={up:false,down:false,left:false,right:false};
+document.querySelectorAll('.tbtn[data-k]').forEach(b=>{
+  const k=b.dataset.k;
+  const on=e=>{e.preventDefault();touchDir[k]=true;},off=e=>{e.preventDefault();touchDir[k]=false;};
+  b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off);
+  b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off);
+});
+$('btnE').addEventListener('click',()=>{if(jogando&&!painelAberto&&!dlgNPC)interagir();});
+
+/* ---------- Desenho ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function desenharPersonagem(x,y,cor,cabelo,pele,passo,dir,nome,ehJogador){
+  const bob=Math.abs(Math.sin(passo))*3;
+  ctx.fillStyle='#00000033';ctx.beginPath();ctx.ellipse(x,y+26,16,6,0,0,7);ctx.fill();
+  // capa/robe
+  ctx.fillStyle=cor;ctx.beginPath();ctx.moveTo(x-15,y+26-bob);ctx.quadraticCurveTo(x-17,y-6-bob,x-9,y-14-bob);
+  ctx.lineTo(x+9,y-14-bob);ctx.quadraticCurveTo(x+17,y-6-bob,x+15,y+26-bob);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#e8b64c';ctx.fillRect(x-10,y+2-bob,20,4);
+  // cabeça
+  ctx.fillStyle=pele;ctx.beginPath();ctx.arc(x,y-24-bob,12,0,7);ctx.fill();
+  ctx.fillStyle=cabelo;ctx.beginPath();ctx.arc(x,y-29-bob,12.5,Math.PI,0);ctx.fill();
+  ctx.fillRect(x-12.5,y-29-bob,5,16);ctx.fillRect(x+7.5,y-29-bob,5,16);
+  // chapéu de mago
+  ctx.fillStyle=ehJogador?'#4a3577':cor;
+  ctx.beginPath();ctx.ellipse(x,y-34-bob,17,5,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x-10,y-34-bob);ctx.quadraticCurveTo(x+dir*4,y-58-bob,x+dir*13,y-62-bob);
+  ctx.quadraticCurveTo(x+6,y-46-bob,x+10,y-34-bob);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffe9a8';ctx.font='10px serif';ctx.textAlign='center';ctx.fillText('✦',x+dir*11,y-58-bob);
+  // olhos
+  ctx.fillStyle='#2d2140';ctx.beginPath();ctx.arc(x-4+dir*2,y-23-bob,1.8,0,7);ctx.arc(x+4+dir*2,y-23-bob,1.8,0,7);ctx.fill();
+  if(nome){ctx.font='bold 13px Verdana';ctx.lineWidth=4;ctx.strokeStyle='#2d2140cc';
+    ctx.strokeText(nome,x,y-72-bob);ctx.fillStyle='#fff8ec';ctx.fillText(nome,x,y-72-bob);}
+}
+function desenharPredio(b,cam){
+  const x=b.x-cam.x,y=b.y-cam.y;
+  ctx.fillStyle='#0000002b';rr(x+8,y+b.h-6,b.w,18,9);ctx.fill();
+  ctx.fillStyle=b.cor;rr(x,y+40,b.w,b.h-40,10);ctx.fill();
+  ctx.fillStyle='#ffffff22';for(let i=0;i<5;i++)ctx.fillRect(x+14,y+58+i*26,b.w-28,3);
+  // telhado
+  ctx.fillStyle=b.telhado;ctx.beginPath();ctx.moveTo(x-16,y+52);ctx.lineTo(x+b.w/2,y-38);ctx.lineTo(x+b.w+16,y+52);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffe9a8';ctx.font='16px serif';ctx.textAlign='center';ctx.fillText('✦',x+b.w/2,y-14);
+  // janelas acesas conforme a hora
+  const noite=S.minutos/60>=18||S.minutos/60<7;
+  for(let i=0;i<4;i++){const wx=x+34+i*(b.w-68)/3;
+    ctx.fillStyle=noite?'#ffd97a':'#bfe3f2';rr(wx-15,y+78,30,40,14);ctx.fill();
+    ctx.strokeStyle='#2d214066';ctx.lineWidth=2;rr(wx-15,y+78,30,40,14);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(wx,y+78);ctx.lineTo(wx,y+118);ctx.stroke();}
+  // porta
+  const px=b.porta.x-cam.x,py=b.y+b.h-cam.y;
+  ctx.fillStyle='#5a3a22';rr(px-22,py-64,44,64,20);ctx.fill();
+  ctx.fillStyle='#e8b64c';ctx.beginPath();ctx.arc(px+12,py-30,4,0,7);ctx.fill();
+  // placa
+  ctx.font='bold 17px Georgia';const tw=ctx.measureText(b.nome).width+28;
+  ctx.fillStyle='#2d2140e6';rr(x+b.w/2-tw/2,y+44,tw,28,14);ctx.fill();
+  ctx.fillStyle='#ffe9b8';ctx.fillText(b.nome,x+b.w/2,y+63);
+}
+let tempo=0,passoJogador=0,dirJogador=1;
+function desenhar(){
+  const cam={x:clamp(S.px-W/2,0,WORLD.w-W),y:clamp(S.py-H/2,0,WORLD.h-H)};
+  // grama
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#93d67e');g.addColorStop(1,'#6fb85e');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#ffffff14';
+  for(let i=0;i<40;i++){const x=((i*173)%WORLD.w)-cam.x,y=((i*271)%WORLD.h)-cam.y;
+    ctx.beginPath();ctx.ellipse(x,y,60,20,0,0,7);ctx.fill();}
+  // caminhos
+  ctx.fillStyle='#e8d3a8';
+  ctx.fillRect(0,440-cam.y,WORLD.w,64);ctx.fillRect(808-cam.x,0,64,WORLD.h);
+  ctx.fillStyle='#dcc28e';
+  for(let x=0;x<WORLD.w;x+=46)ctx.fillRect(x-cam.x,468-cam.y,26,8);
+  // praça + fonte
+  ctx.fillStyle='#e2cfa4';ctx.beginPath();ctx.ellipse(840-cam.x,472-cam.y,150,86,0,0,7);ctx.fill();
+  ctx.fillStyle='#9fd8e8';ctx.beginPath();ctx.ellipse(840-cam.x,472-cam.y,64,38,0,0,7);ctx.fill();
+  ctx.fillStyle='#c9b8e8';ctx.beginPath();ctx.ellipse(840-cam.x,472-cam.y,20,13,0,0,7);ctx.fill();
+  ctx.strokeStyle='#ffffffaa';ctx.lineWidth=3;
+  for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(840-cam.x,462-cam.y,12+i*10+Math.sin(tempo*3+i)*2,Math.PI*1.15,Math.PI*1.85);ctx.stroke();}
+  // lago
+  ctx.fillStyle='#8fd0e8';ctx.beginPath();ctx.ellipse(1420-cam.x,880-cam.y,190,105,0,0,7);ctx.fill();
+  ctx.fillStyle='#ffffff66';for(let i=0;i<5;i++){ctx.beginPath();ctx.ellipse(1330+i*44-cam.x,850+((i*37)%60)-cam.y,22,5,0,0,7);ctx.fill();}
+  // flores
+  for(const f of FLOWERS){ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x-cam.x,f.y-cam.y,3,0,7);ctx.fill();}
+  // prédios
+  for(const b of BUILDINGS)desenharPredio(b,cam);
+  // quadro de missões
+  const bx=BOARD.x-cam.x,by=BOARD.y-cam.y;
+  ctx.fillStyle='#5a3a22';ctx.fillRect(bx-5,by-6,10,44);
+  ctx.fillStyle='#8a5a34';rr(bx-46,by-74,92,72,8);ctx.fill();
+  ctx.fillStyle='#fff3d6';for(let i=0;i<4;i++)ctx.fillRect(bx-36+(i%2)*40,by-64+Math.floor(i/2)*32,30,24);
+  ctx.font='20px serif';ctx.textAlign='center';ctx.fillText('📜',bx,by-82);
+  if(S.missao){ctx.fillStyle='#e0527a';ctx.beginPath();ctx.arc(bx+40,by-70,9,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 12px Verdana';ctx.fillText('!',bx+40,by-66);}
+  // árvores (atrás e frente por y)
+  const desenhaArvore=t=>{const x=t.x-cam.x,y=t.y-cam.y;
+    ctx.fillStyle='#6e4a2e';ctx.fillRect(x-5,y,10,26);
+    const tons=['#3f8f4f','#57a85e','#2e7d46'];
+    ctx.fillStyle=tons[Math.floor(t.tom*3)];
+    ctx.beginPath();ctx.arc(x,y-14,t.r,0,7);ctx.arc(x-t.r*.6,y+2,t.r*.7,0,7);ctx.arc(x+t.r*.6,y+2,t.r*.7,0,7);ctx.fill();
+    ctx.fillStyle='#ffffff2e';ctx.beginPath();ctx.arc(x-t.r*.35,y-t.r*.7,t.r*.42,0,7);ctx.fill();};
+  TREES.filter(t=>t.y<S.py).forEach(desenhaArvore);
+  // NPCs
+  for(const n of npcs){
+    desenharPersonagem(n.x-cam.x,n.y-cam.y,n.cor,n.cabelo,n.pele,n.passo,n.dir,n.nome,false);
+    if(S.missao&&S.missao.para===n.id){ctx.font='22px serif';ctx.fillText('❗',n.x-cam.x,n.y-cam.y-92+Math.sin(tempo*5)*4);}
+  }
+  // jogador
+  desenharPersonagem(S.px-cam.x,S.py-cam.y,'#5b3a8e','#2e1d4d','#f2c9a4',passoJogador,dirJogador,null,true);
+  TREES.filter(t=>t.y>=S.py).forEach(desenhaArvore);
+  // postes
+  for(const l of LAMPS){const x=l.x-cam.x,y=l.y-cam.y;
+    ctx.fillStyle='#3a2a4d';ctx.fillRect(x-3,y-56,6,56);
+    const noite=S.minutos/60>=17.5||S.minutos/60<7.5;
+    if(noite){const rg=ctx.createRadialGradient(x,y-64,4,x,y-64,86);
+      rg.addColorStop(0,'#ffe9a8cc');rg.addColorStop(1,'#ffe9a800');
+      ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y-64,86,0,7);ctx.fill();}
+    ctx.fillStyle='#ffd97a';ctx.beginPath();ctx.arc(x,y-64,9,0,7);ctx.fill();
+    ctx.strokeStyle='#3a2a4d';ctx.lineWidth=2;ctx.stroke();}
+  // véu dia/noite
+  const h=S.minutos/60;
+  let escuro=0;
+  if(h>=19.5||h<5.5)escuro=.52;else if(h>=17.5)escuro=(h-17.5)/2*.52;
+  else if(h<7.5)escuro=(7.5-h)/2*.52;
+  if(h>=17&&h<19.5){ctx.fillStyle='rgba(255,140,80,'+(0.16*(1-Math.abs(h-18.2)))+')';ctx.fillRect(0,0,W,H);}
+  if(escuro>0){ctx.fillStyle='rgba(18,14,52,'+escuro+')';ctx.fillRect(0,0,W,H);
+    // vagalumes
+    ctx.fillStyle='#ffe9a8';
+    for(let i=0;i<26;i++){const x=(i*197+Math.sin(tempo*.7+i)*40)%W,y=(i*131+Math.cos(tempo*.9+i*2)*30)%H;
+      ctx.globalAlpha=.35+.65*Math.abs(Math.sin(tempo*2+i));ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill();}
+    ctx.globalAlpha=1;
+    // lua
+    ctx.fillStyle='#f6ecd2';ctx.beginPath();ctx.arc(W-84,74,26,0,7);ctx.fill();
+    ctx.fillStyle='rgba(18,14,52,'+Math.min(1,escuro+.25)+')';ctx.beginPath();ctx.arc(W-70,66,22,0,7);ctx.fill();}
+  // vinheta
+  const v=ctx.createRadialGradient(W/2,H/2,H*.55,W/2,H/2,H*.95);
+  v.addColorStop(0,'#0000');v.addColorStop(1,'#1a103355');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+
+/* ---------- Loop ---------- */
+let ultimo=performance.now(),salvarT=0;
+function loop(agora){
+  const dt=Math.min(.05,(agora-ultimo)/1000);ultimo=agora;tempo+=dt;
+  if(jogando&&!painelAberto&&!dlgNPC){
+    // relógio: 1 min de jogo ≈ 0,6s reais
+    S.minutos+=dt*1.7;
+    if(S.minutos>=24*60){S.minutos=8*60;S.dia++;S.conversouHoje={};S.aulasHoje=0;toast('🌅 Um novo dia amanhece na Academia Brumália.');}
+    atualizarHUD();
+    // movimento
+    let dx=0,dy=0;
+    if(teclas['a']||teclas['arrowleft']||touchDir.left)dx-=1;
+    if(teclas['d']||teclas['arrowright']||touchDir.right)dx+=1;
+    if(teclas['w']||teclas['arrowup']||touchDir.up)dy-=1;
+    if(teclas['s']||teclas['arrowdown']||touchDir.down)dy+=1;
+    if(dx||dy){
+      const v=(S.energia<=0?120:235)*dt/Math.hypot(dx,dy);
+      const nx=clamp(S.px+dx*v,36,WORLD.w-36),ny=clamp(S.py+dy*v,60,WORLD.h-30);
+      const bloqueado=(x,y)=>BUILDINGS.some(b=>x>b.x-8&&x<b.x+b.w+8&&y>b.y+34&&y<b.y+b.h+6)
+        ||Math.hypot((x-1420)/190,(y-880)/105)<1
+        ||Math.hypot((x-840)/70,(y-472)/44)<1;
+      if(!bloqueado(nx,S.py))S.px=nx;
+      if(!bloqueado(S.px,ny))S.py=ny;
+      if(dx)dirJogador=dx>0?1:-1;
+      passoJogador+=dt*11;
+    }
+    // NPCs passeando
+    for(const n of npcs){
+      n.espera-=dt;
+      if(n.espera<=0){n.tx=clamp(n.x+rand(-190,190),60,WORLD.w-60);n.ty=clamp(n.y+rand(-130,130),90,WORLD.h-50);n.espera=rand(3,7);}
+      const d=Math.hypot(n.tx-n.x,n.ty-n.y);
+      if(d>8){const v=52*dt;n.x+=(n.tx-n.x)/d*v;n.y+=(n.ty-n.y)/d*v;
+        n.dir=n.tx>=n.x?1:-1;n.passo+=dt*8;}
+    }
+    // prompt de interação
+    const a=alvoInteracao(),pr=$('prompt');
+    if(a){pr.innerHTML='<b>E</b> '+a.rotulo;pr.style.display='block';}
+    else pr.style.display='none';
+    salvarT+=dt;if(salvarT>20){salvarT=0;salvar(true);}
+  }
+  if(mg){
+    mg.tempo-=dt;
+    $('timerFill').style.width=clamp(mg.tempo/mg.total*100,0,100)+'%';
+    if(mg.tempo<=0)fimAula(false);
+  }
+  desenhar();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Início ---------- */
+function comecar(novo){
+  if(novo){S=novoEstado();localStorage.removeItem(SAVE_KEY);}
+  else if(!carregar()){S=novoEstado();}
+  resetNPCs();jogando=true;
+  $('start').classList.remove('open');
+  atualizarHUD();salvar(true);
+  toast('✨ Bem-vindo(a) à Academia Brumália! Fale com alguém ou veja o quadro de missões.');
+}
+$('btnNew').onclick=()=>comecar(true);
+$('btnContinue').onclick=()=>comecar(false);
+if(!localStorage.getItem(SAVE_KEY))$('btnContinue').disabled=true;
+atualizarHUD();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
